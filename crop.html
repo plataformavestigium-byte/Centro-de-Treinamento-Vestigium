@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Crop Tool</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #0ff;
+      background: url('SEU_CAMINHO_AQUI.jpg') no-repeat center center fixed;
+      background-size: cover;
+    }
+
+    #controls {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      background-color: rgba(0, 0, 0, 0.8);
+      padding: 15px 10px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0, 255, 255, 0.3);
+      backdrop-filter: blur(6px);
+    }
+
+    canvas {
+      border: 2px solid #0ff;
+      cursor: crosshair;
+      display: block;
+      margin: 200px auto 30px;
+      max-width: 100%;
+    }
+
+    button {
+      background-color: #0ff;
+      border: none;
+      padding: 10px 20px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 5px;
+      color: #000;
+      border-radius: 6px;
+    }
+
+    button.active {
+      background-color: #08f;
+      color: #fff;
+    }
+
+    input[type="text"] {
+      padding: 8px;
+      width: 200px;
+      font-size: 16px;
+      margin: 10px 5px 0;
+      border-radius: 5px;
+      border: none;
+    }
+
+    input[type="file"] {
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="controls">
+    <input type="file" id="upload" accept="image/jpeg" /><br />
+    <button id="cropBtn">CROP</button>
+    <button id="clearBtn">LIMPAR</button><br />
+    <input type="text" id="filenameInput" placeholder="Nome do recorte" />
+    <input type="text" id="suporteNameInput" placeholder="Nome do suporte" />
+    <br />
+    <button id="exportSupportBtn">Exportar Suporte</button>
+  </div>
+
+  <canvas id="mainCanvas"></canvas>
+
+  <script>
+    const upload = document.getElementById("upload");
+    const canvas = document.getElementById("mainCanvas");
+    const ctx = canvas.getContext("2d");
+    const cropBtn = document.getElementById("cropBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const filenameInput = document.getElementById("filenameInput");
+    const suporteNameInput = document.getElementById("suporteNameInput");
+    const exportSupportBtn = document.getElementById("exportSupportBtn");
+
+    let image = new Image();
+    let isCropping = false;
+    let isDragging = false;
+    let startX = 0, startY = 0, endX = 0, endY = 0;
+
+    const highlights = [];
+
+    function redraw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0);
+
+      highlights.forEach(({ x, y, w, h, label }) => {
+        ctx.strokeStyle = "lime";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4]);
+        ctx.strokeRect(x, y, w, h);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(0, 255, 0, 0.2)";
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = "white";
+        ctx.font = "16px Arial";
+        ctx.fillText(label, x + 5, y + 20);
+      });
+    }
+
+    upload.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        image.onload = () => {
+          canvas.width = image.width;
+          canvas.height = image.height;
+          redraw();
+        };
+        image.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    cropBtn.addEventListener("click", () => {
+      isCropping = !isCropping;
+      cropBtn.classList.toggle("active", isCropping);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      highlights.length = 0;
+      redraw();
+    });
+
+    canvas.addEventListener("mousedown", (e) => {
+      if (!isCropping) return;
+      const rect = canvas.getBoundingClientRect();
+      startX = e.clientX - rect.left;
+      startY = e.clientY - rect.top;
+      isDragging = true;
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      if (!isCropping || !isDragging) return;
+      const rect = canvas.getBoundingClientRect();
+      endX = e.clientX - rect.left;
+      endY = e.clientY - rect.top;
+
+      redraw();
+
+      ctx.strokeStyle = "#f00";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6]);
+      ctx.strokeRect(startX, startY, endX - startX, endY - startY);
+      ctx.setLineDash([]);
+    });
+
+    canvas.addEventListener("mouseup", () => {
+      if (!isCropping || !isDragging) return;
+      isDragging = false;
+
+      const cropX = Math.min(startX, endX);
+      const cropY = Math.min(startY, endY);
+      const cropW = Math.abs(endX - startX);
+      const cropH = Math.abs(endY - startY);
+
+      if (cropW === 0 || cropH === 0) return;
+
+      const cropCanvas = document.createElement("canvas");
+      cropCanvas.width = cropW;
+      cropCanvas.height = cropH;
+      const cropCtx = cropCanvas.getContext("2d");
+      cropCtx.drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+      const croppedImage = cropCanvas.toDataURL("image/png");
+
+      let filename = filenameInput.value.trim();
+      if (filename === "") {
+        filename = "recorte";
+      }
+
+      const link = document.createElement("a");
+      link.href = croppedImage;
+      link.download = `${filename}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      highlights.push({
+        x: cropX,
+        y: cropY,
+        w: cropW,
+        h: cropH,
+        label: filename
+      });
+
+      redraw();
+    });
+
+    exportSupportBtn.addEventListener("click", () => {
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = canvas.width;
+      exportCanvas.height = canvas.height;
+      const exportCtx = exportCanvas.getContext("2d");
+
+      exportCtx.drawImage(image, 0, 0);
+
+      highlights.forEach(({ x, y, w, h, label }) => {
+        exportCtx.strokeStyle = "lime";
+        exportCtx.lineWidth = 2;
+        exportCtx.setLineDash([4]);
+        exportCtx.strokeRect(x, y, w, h);
+        exportCtx.setLineDash([]);
+        exportCtx.fillStyle = "rgba(0, 255, 0, 0.2)";
+        exportCtx.fillRect(x, y, w, h);
+        exportCtx.fillStyle = "white";
+        exportCtx.font = "16px Arial";
+        exportCtx.fillText(label, x + 5, y + 20);
+      });
+
+      const suporteName = suporteNameInput.value.trim() || "suporte";
+
+      const link = document.createElement("a");
+      link.href = exportCanvas.toDataURL("image/png");
+      link.download = `${suporteName}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+  </script>
+
+</body>
+</html>

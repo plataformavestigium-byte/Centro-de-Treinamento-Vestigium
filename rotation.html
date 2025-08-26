@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ACE-V</title>
+  <style>
+    :root {
+      --bg-color: #0d0d0d;
+      --primary-color: #00e5ff;
+      --secondary-color: #a0a0a0;
+      --font-family: 'Segoe UI', Arial, sans-serif;
+      --border-radius: 5px;
+      --glow-effect: 0 0 5px var(--primary-color), 0 0 10px var(--primary-color);
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg-color);
+      color: var(--secondary-color);
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 60px);
+    }
+
+    .pane {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #2a2a2a;
+      margin: 5px;
+      padding: 10px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--glow-effect);
+    }
+
+    .image-container {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      background-color: #1a1a1a;
+      border-radius: var(--border-radius);
+      margin-top: 10px;
+      cursor: crosshair;
+    }
+
+    .image-container img {
+      max-width: 100%;
+      max-height: 100%;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      transform-origin: center center;
+      will-change: transform;
+      cursor: grab;
+      display: none;
+    }
+
+    .image-container img.loaded {
+      display: block;
+    }
+
+    .image-container img.panning {
+      cursor: grabbing;
+    }
+    
+    .image-container canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 10;
+        pointer-events: none;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    label.file-label {
+      background-color: #333;
+      color: white;
+      padding: 8px 12px;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      transition: background-color 0.3s, box-shadow 0.3s;
+      border: 1px solid #444;
+      box-shadow: inset 0 0 5px #000;
+    }
+
+    label.file-label:hover {
+      background-color: #555;
+      box-shadow: var(--glow-effect);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--primary-color);
+      font-size: 2em;
+      cursor: pointer;
+      transition: transform 0.3s, text-shadow 0.3s;
+    }
+
+    .nav-btn:hover {
+      text-shadow: var(--glow-effect);
+      transform: scale(1.2);
+    }
+
+    .pin-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .pin-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid #ccc;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .pin-btn.active {
+      border: 2px solid var(--primary-color);
+      transform: scale(1.1);
+      box-shadow: var(--glow-effect);
+    }
+
+    .pin-btn.red { background-color: red; }
+    .pin-btn.blue { background-color: blue; }
+    .pin-btn.yellow { background-color: yellow; }
+
+    .pin-size {
+      width: 80px;
+    }
+
+    .undo-btn {
+      background-color: #333;
+      color: white;
+      border: 1px solid #444;
+      padding: 5px 10px;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+    }
+
+    .pin {
+      position: absolute;
+      border-radius: 50%;
+      box-shadow: 0 0 5px rgba(0,0,0,0.5);
+      pointer-events: none;
+      transform-origin: center center;
+    }
+
+    .rotation-control {
+      display: flex;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .rotation-control input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 5px;
+      background: #333;
+      outline: none;
+      opacity: 0.7;
+      transition: opacity .2s;
+    }
+
+    .rotation-control input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--primary-color);
+      cursor: pointer;
+      box-shadow: var(--glow-effect);
+    }
+
+    .rotation-control span {
+      margin-left: 10px;
+      width: 40px;
+      text-align: right;
+    }
+
+    .title {
+      text-align: center;
+      color: var(--primary-color);
+      font-size: 1.5em;
+      margin: 10px 0;
+      text-shadow: var(--glow-effect);
+    }
+  </style>
+</head>
+<body>
+  <div class="title">🔍Rotation🖥️</div>
+  <div class="container">
+    <div class="pane left-pane" id="left-pane">
+      <div class="controls">
+        <div class="input-group">
+          <label for="file-input-left" class="file-label">Carregar Imagem</label>
+          <input type="file" id="file-input-left" accept="image/*">
+        </div>
+        <div class="rotation-control">
+          <input type="range" min="0" max="360" value="0" id="rotate-left">
+          <span id="rotate-value-left">0°</span>
+        </div>
+      </div>
+      <div class="image-container" id="image-container-left">
+        <img src="" id="image-left" alt="Imagem Esquerda">
+      </div>
+      <div class="pin-controls">
+        <button class="pin-btn red active" data-color="red"></button>
+        <button class="pin-btn blue" data-color="blue"></button>
+        <button class="pin-btn yellow" data-color="yellow"></button>
+        <input type="range" min="5" max="30" value="10" class="pin-size" id="pin-size-left">
+        <button class="undo-btn" id="undo-btn-left">Desfazer Pin</button>
+      </div>
+    </div>
+
+    <div class="pane right-pane" id="right-pane">
+      <div class="controls">
+        <div class="input-group">
+          <label for="file-input-right" class="file-label">Carregar Imagens</label>
+          <input type="file" id="file-input-right" multiple accept="image/*">
+        </div>
+        <div class="rotation-control">
+          <input type="range" min="0" max="360" value="0" id="rotate-right">
+          <span id="rotate-value-right">0°</span>
+        </div>
+        <button class="nav-btn" id="next-btn-right">&gt;</button>
+      </div>
+      <div class="image-container" id="image-container-right">
+        <img src="" id="image-right" alt="Imagem Direita">
+      </div>
+      <div class="pin-controls">
+        <button class="pin-btn red active" data-color="red"></button>
+        <button class="pin-btn blue" data-color="blue"></button>
+        <button class="pin-btn yellow" data-color="yellow"></button>
+        <input type="range" min="5" max="30" value="10" class="pin-size" id="pin-size-right">
+        <button class="undo-btn" id="undo-btn-right">Desfazer Pin</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      function setupPane(paneId) {
+        const pane = document.getElementById(paneId);
+        const fileInput = pane.querySelector('input[type="file"]');
+        const imageContainer = pane.querySelector('.image-container');
+        const img = imageContainer.querySelector('img');
+        const rotateSlider = pane.querySelector('input[type="range"]');
+        const rotateValueSpan = pane.querySelector('span');
+        const pinButtons = pane.querySelectorAll('.pin-btn');
+        const pinSizeSlider = pane.querySelector('.pin-size');
+        const undoBtn = pane.querySelector('.undo-btn');
+
+        let images = [];
+        let currentIndex = 0;
+        let currentScale = 1.0;
+        let currentRotation = 0;
+        let pan = { x: 0, y: 0 };
+        let isPanning = false;
+        let startX, startY;
+        let pinColor = 'red';
+        let pins = [];
+        let isCtrlPressed = false;
+        
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let canvas = null;
+
+        const updateImageTransform = () => {
+          img.style.transform = `translate(-50%, -50%) translate(${pan.x}px, ${pan.y}px) scale(${currentScale}) rotate(${currentRotation}deg)`;
+          updatePins();
+        };
+        
+        const rotatePoint = (x, y, angle) => {
+            const angleRad = angle * (Math.PI / 180);
+            const cos = Math.cos(angleRad);
+            const sin = Math.sin(angleRad);
+            const rotatedX = x * cos - y * sin;
+            const rotatedY = x * sin + y * cos;
+            return { x: rotatedX, y: rotatedY };
+        };
+
+        const updatePins = () => {
+          const existingPins = imageContainer.querySelectorAll('.pin');
+          existingPins.forEach(p => p.remove());
+
+          if (!img.classList.contains('loaded')) return;
+
+          const imgRect = img.getBoundingClientRect();
+          const imgCenterX = imgRect.width / 2;
+          const imgCenterY = imgRect.height / 2;
+          
+          pins.forEach(pin => {
+            const pinElement = document.createElement('div');
+            pinElement.className = 'pin';
+            pinElement.style.backgroundColor = pin.color;
+            pinElement.style.width = `${pin.size}px`;
+            pinElement.style.height = `${pin.size}px`;
+
+            const relativeX = pin.x * currentScale + pan.x;
+            const relativeY = pin.y * currentScale + pan.y;
+
+            const rotatedPos = rotatePoint(relativeX, relativeY, currentRotation);
+            
+            pinElement.style.left = `calc(50% + ${rotatedPos.x}px)`;
+            pinElement.style.top = `calc(50% + ${rotatedPos.y}px)`;
+            
+            pinElement.style.transform = `rotate(${currentRotation}deg) translate(-50%, -50%)`;
+
+            imageContainer.appendChild(pinElement);
+          });
+        };
+
+        const loadImage = (file) => {
+          if (!file) {
+            img.src = '';
+            img.classList.remove('loaded');
+            pins = [];
+            updatePins();
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            img.src = e.target.result;
+            img.onload = () => {
+                img.classList.add('loaded');
+                currentScale = 1.0;
+                currentRotation = 0;
+                pan = { x: 0, y: 0 };
+                pins = [];
+                rotateSlider.value = 0;
+                rotateValueSpan.textContent = '0°';
+                updateImageTransform();
+                updatePins();
+            };
+          };
+          reader.readAsDataURL(file);
+        };
+
+        fileInput.addEventListener('change', (event) => {
+          images = Array.from(event.target.files);
+          currentIndex = 0;
+          if (images.length > 0) {
+            loadImage(images[currentIndex]);
+          } else {
+            loadImage(null);
+          }
+        });
+
+        imageContainer.addEventListener('mousedown', (event) => {
+          if (event.ctrlKey) {
+            event.preventDefault();
+            isPanning = true;
+            startX = event.clientX;
+            startY = event.clientY;
+            img.classList.add('panning');
+          } else if (event.button === 2 && img.classList.contains('loaded')) {
+            event.preventDefault();
+            isDrawing = true;
+            canvas = document.createElement('canvas');
+            canvas.width = imageContainer.clientWidth;
+            canvas.height = imageContainer.clientHeight;
+            imageContainer.appendChild(canvas);
+            const ctx = canvas.getContext('2d');
+            ctx.strokeStyle = '#00ff7f';
+            ctx.lineWidth = 2;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            [lastX, lastY] = [event.offsetX, event.offsetY];
+          } else if (img.classList.contains('loaded') && event.button === 0) {
+            event.preventDefault();
+            const rect = imageContainer.getBoundingClientRect();
+            const x = event.clientX - rect.left - (rect.width / 2);
+            const y = event.clientY - rect.top - (rect.height / 2);
+            const pinSize = pinSizeSlider.value;
+            pins.push({
+              x: x,
+              y: y,
+              color: pinColor,
+              size: pinSize
+            });
+            updatePins();
+          }
+        });
+
+        imageContainer.addEventListener('mousemove', (event) => {
+          if (isPanning) {
+            const dx = event.clientX - startX;
+            const dy = event.clientY - startY;
+            pan.x += dx;
+            pan.y += dy;
+            startX = event.clientX;
+            startY = event.clientY;
+            updateImageTransform();
+          } else if (isDrawing && canvas) {
+            const ctx = canvas.getContext('2d');
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(event.offsetX, event.offsetY);
+            ctx.stroke();
+            [lastX, lastY] = [event.offsetX, event.offsetY];
+          }
+        });
+
+        imageContainer.addEventListener('mouseup', (event) => {
+          isPanning = false;
+          img.classList.remove('panning');
+          if (event.button === 2 && canvas) {
+            isDrawing = false;
+            canvas.remove();
+            canvas = null;
+          }
+        });
+        
+        imageContainer.addEventListener('contextmenu', (event) => {
+          event.preventDefault();
+        });
+
+        imageContainer.addEventListener('mouseleave', () => {
+          isPanning = false;
+          isDrawing = false;
+          img.classList.remove('panning');
+          if (canvas) {
+            canvas.remove();
+            canvas = null;
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Control' && !isCtrlPressed) {
+            isCtrlPressed = true;
+            imageContainer.style.cursor = 'zoom-in';
+          }
+        });
+
+        document.addEventListener('keyup', (e) => {
+          if (e.key === 'Control') {
+            isCtrlPressed = false;
+            imageContainer.style.cursor = 'crosshair';
+          }
+        });
+
+        imageContainer.addEventListener('wheel', (event) => {
+          if (isCtrlPressed) {
+            event.preventDefault();
+            const scaleFactor = 1.1;
+            currentScale *= event.deltaY < 0 ? scaleFactor : 1 / scaleFactor;
+            updateImageTransform();
+          }
+        }, { passive: false });
+
+        rotateSlider.addEventListener('input', () => {
+          currentRotation = rotateSlider.value;
+          rotateValueSpan.textContent = `${currentRotation}°`;
+          updateImageTransform();
+        });
+
+        pinButtons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            pinButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            pinColor = btn.dataset.color;
+          });
+        });
+
+        undoBtn.addEventListener('click', () => {
+          if (pins.length > 0) {
+            pins.pop();
+            updatePins();
+          }
+        });
+
+        return {
+          nextImage: () => {
+            if (images.length > 1) {
+              currentIndex = (currentIndex + 1) % images.length;
+              loadImage(images[currentIndex]);
+            }
+          }
+        };
+      }
+
+      const leftPane = setupPane('left-pane');
+      const rightPane = setupPane('right-pane');
+
+      const nextBtnRight = document.getElementById('next-btn-right');
+      if (nextBtnRight) {
+        nextBtnRight.addEventListener('click', () => {
+          rightPane.nextImage();
+        });
+      }
+    });
+  </script>
+</body>
+</html>

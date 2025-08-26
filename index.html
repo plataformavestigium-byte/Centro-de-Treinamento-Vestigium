@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Acesso</title>
+    <style>
+        /* Estilos Globais e da Página de Login */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: url('WhatsApp Image 2025-04-28 at 16.28.59 (1).jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .login-and-gif-container {
+            display: flex; /* Habilita o Flexbox para organizar os itens lado a lado */
+            align-items: center; /* Alinha os itens verticalmente no centro */
+            gap: 20px; /* Adiciona espaçamento entre os elementos */
+        }
+        
+        .login-container {
+            background-color: rgba(255, 255, 255, 0.85);
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 300px;
+        }
+
+        .login-container h2 {
+            margin-bottom: 25px;
+            color: #333;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .input-group input {
+            width: calc(100% - 20px);
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .login-button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            transition: background-color 0.3s ease;
+        }
+
+        .login-button:hover {
+            background-color: #0056b3;
+        }
+
+        /* Estilos do GIF */
+        .gif-fingerprint {
+            max-width: 150px; /* Ajuste o tamanho do GIF conforme a necessidade */
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Estilos da Página de Botões (Painel) */
+        .painel-container {
+            background-image: url('WhatsApp Image 2025-04-15 at 15.09.20.jpeg');
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            width: 100%;
+            display: none; /* Inicia como invisível */
+        }
+        
+        .button-group-painel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 30px;
+            border-radius: 10px;
+        }
+
+        .neon-button {
+            background-color: transparent;
+            color: #00ff7f; /* Cor verde neon */
+            border: 2px solid #00ff7f;
+            padding: 15px 30px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: box-shadow 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 127, 0.5); /* Sombra neon suave */
+        }
+
+        .neon-button:hover {
+            box-shadow: 0 0 20px rgba(0, 255, 127, 0.8); /* Sombra neon mais intensa no hover */
+        }
+    </style>
+</head>
+<body>
+    <div id="login-page">
+        <div class="login-and-gif-container">
+            <div class="login-container">
+                <h2>Entrar</h2>
+                <div class="input-group">
+                    <label for="username">Login:</label>
+                    <input type="text" id="username" name="username" placeholder="Digite seu login" required>
+                </div>
+                <div class="input-group">
+                    <label for="password">Senha:</label>
+                    <input type="password" id="password" name="password" placeholder="Digite sua senha" required>
+                </div>
+                <div>
+                    <button class="login-button" onclick="validarLogin()">ENTRAR</button>
+                </div>
+            </div>
+            <img src="fingerprint.gif" alt="Animação de impressão digital" class="gif-fingerprint">
+        </div>
+    </div>
+
+    <div id="painel-page" class="painel-container">
+        <div class="button-group-painel">
+            <button class="neon-button" onclick="window.location.href = 'plataforma.html'">Plataforma de Ensino</button>
+            <button class="neon-button" onclick="window.location.href = 'ACEVcompleto.html'">ACE-V</button>
+            <button class="neon-button" onclick="window.location.href = 'crop.html'">Crop</button>
+            <button class="neon-button" onclick="window.location.href = 'rotation.html'">Rotation</button>
+        </div>
+    </div>
+
+    <script>
+        function validarLogin() {
+            var login = document.getElementById('username').value;
+            var senha = document.getElementById('password').value;
+
+            if (login === 'plataformavestigium' && senha === '12345') {
+                document.getElementById('login-page').style.display = 'none';
+                document.getElementById('painel-page').style.display = 'flex';
+                document.body.style.backgroundImage = 'none';
+                document.body.style.backgroundColor = 'black';
+            } else {
+                alert('Login ou senha incorretos. Por favor, tente novamente.');
+            }
+        }
+    </script>
+</body>
+</html>
